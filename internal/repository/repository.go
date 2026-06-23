@@ -126,3 +126,31 @@ func (r *Repository) RevokeRefreshToken(ctx context.Context, token string) error
 	}
 	return nil
 }
+
+func (r *Repository) DeleteUser(ctx context.Context, userID uint64) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		res := tx.Model(&repomodel.RefreshToken{}).
+			Where("user_id = ?", userID).
+			Delete(&repomodel.RefreshToken{})
+
+		if res.Error != nil {
+			r.logger.Err(res.Error).Msg("failed to delete user refresh tokens")
+			return fmt.Errorf("failed to delete user refresh token: %w", res.Error)
+		}
+
+		res = tx.Model(&repomodel.User{}).
+			Where("id = ?", userID).
+			Delete(&repomodel.User{})
+
+		if res.Error != nil {
+			r.logger.Err(res.Error).Msg("failed to delete user")
+			return fmt.Errorf("failed to delete user: %w", res.Error)
+		}
+
+		if res.RowsAffected == 0 {
+			return fmt.Errorf("user not found")
+		}
+
+		return nil
+	})
+}
