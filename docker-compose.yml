@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:18.4-alpine
+    container_name: local_postgres_18
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "${DB_PORT}:5432"
+    volumes:
+      - pgdata_18:/var/lib/postgresql
+
+volumes:
+  pgdata_18:
